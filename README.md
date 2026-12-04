@@ -28,11 +28,10 @@ The published code-review issue URL should be added to the relevant document aft
 
 - Next.js (App Router), React, TypeScript (strict)
 - Tailwind CSS v4 with the Geist font
-- PostgreSQL on Neon via Prisma 7.10.1; the schema and initial migration are configured, but application data operations are not implemented yet
 - Hosting: Vercel
 - ESLint and Prettier (with `eslint-config-prettier`)
-- Authentication: not yet chosen (Auth.js v5 or Clerk)
 - Automated tests: not yet set up
+- PostgreSQL on Neon via Prisma 7.10.1 (with `@prisma/adapter-pg`); project data operations are implemented in the API
 
 ## Local setup
 
@@ -63,30 +62,47 @@ Do not run `prisma migrate dev`, `migrate reset` or `db push` against a shared d
 ## API
 
 Implemented:
+All endpoints except `/api/health` require a signed-in session (401 otherwise).
 
-| Method    | Endpoint                   | Purpose                                    |
-| --------- | -------------------------- | ------------------------------------------ |
-| GET       | `/api/health`              | Check that the server and database respond |
-| GET, POST | `/api/projects`            | List / create projects                     |
-| GET       | `/api/projects/:projectId` | Read a project                             |
+Implemented:
+
+| Method         | Endpoint                   | Purpose                                    |
+| -------------- | -------------------------- | ------------------------------------------ |
+| GET            | `/api/health`              | Check that the server and database respond |
+| GET, POST      | `/api/projects`            | List / create projects                     |
+| GET            | `/api/projects/:projectId` | Read a project                             |
+| PATCH, DELETE  | `/api/projects/:projectId` | Update / delete a project (owner only)     |
+
+In review (PR #35):
+
+| Method        | Endpoint                         | Purpose             |
+| ------------- | -------------------------------- | ------------------- |
+| GET, POST     | `/api/projects/:projectId/tasks` | List / create tasks |
+| PATCH, DELETE | `/api/tasks/:taskId`             | Update / delete a task |
 
 Planned, not yet implemented:
 
-| Method        | Endpoint                         | Purpose                   |
-| ------------- | -------------------------------- | ------------------------- |
-| POST          | `/api/auth/register`             | Register a user           |
-| PATCH, DELETE | `/api/projects/:projectId`       | Update / delete a project |
-| GET, POST     | `/api/projects/:projectId/tasks` | List / create tasks       |
-| PATCH, DELETE | `/api/tasks/:taskId`             | Update / delete a task    |
-| GET, PATCH    | `/api/profile`                   | Read / update profile     |
+| Method     | Endpoint         | Purpose               |
+| ---------- | ---------------- | --------------------- |
+| GET, PATCH | `/api/profile`   | Read / update profile |
+
+Registration and sign-in are handled by server actions (`lib/auth-actions.ts`), not by an API route.
+
+## Access rules
+
+- Every project is visible only to its members. A non-member gets `404`, the same as a missing project, so ids are not revealed.
+- Members (`MEMBER`) can read the project. Only the project owner (`OWNER`) can update or delete it; other members get `403`.
+- Required fields are validated and invalid requests get `400` with a clear message (`title` and `description` are required on create).
+- The owner of a new project is always the signed-in user, never a value from the request body.
 
 ## Workflow
 
-Feature branches, pull requests into `main`, and at least one review before merging. Tasks are tracked on the GitHub Project Board: [TaskFlow Project Board](https://github.com/users/repoProgD/projects/6/views/1).
+Feature branches, pull requests into `main`, and at least one review before merging. Tasks are tracked on the GitHub Project Board: [TaskFlow Project Board](https://github.com/users/repoProgD/projects/6).
 
 ## Known issues and next steps
 
-- Authentication provider not yet chosen
-- Database-backed project and task operations are not implemented yet
+- Task API (PR #35) and dashboard (PR #37) are pending review
+- Task `dueDate` is not implemented yet (issue #36)
 - Automated tests not yet set up
 - Migrations are applied to the Neon `dev` branch; the production (`main`) migration is pending
+
