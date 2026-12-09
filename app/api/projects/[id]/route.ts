@@ -63,10 +63,14 @@ export async function PATCH(
     );
   }
 
-  const { title, description } = (body ?? {}) as Record<string, unknown>;
+  const { title, description, dueDate } = (body ?? {}) as Record<
+    string,
+    unknown
+  >;
 
   // Only the fields present in the body are updated.
-  const data: { title?: string; description?: string } = {};
+  const data: { title?: string; description?: string; dueDate?: Date | null } =
+    {};
 
   if (title !== undefined) {
     if (typeof title !== "string" || title.trim() === "") {
@@ -85,6 +89,25 @@ export async function PATCH(
       );
     }
     data.description = description.trim();
+  }
+  if (dueDate !== undefined) {
+    if (dueDate === null) {
+      data.dueDate = null;
+    } else if (typeof dueDate === "string") {
+      const parsedDueDate = new Date(dueDate);
+      if (Number.isNaN(parsedDueDate.getTime())) {
+        return NextResponse.json(
+          { error: "dueDate must be a valid date or null" },
+          { status: 400 },
+        );
+      }
+      data.dueDate = parsedDueDate;
+    } else {
+      return NextResponse.json(
+        { error: "dueDate must be a valid date or null" },
+        { status: 400 },
+      );
+    }
   }
 
   if (Object.keys(data).length === 0) {

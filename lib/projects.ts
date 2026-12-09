@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 
 export async function getUserProjects(userId: string) {
-  return prisma.project.findMany({
+  const projects = await prisma.project.findMany({
     where: {
       members: { some: { userId } },
     },
@@ -11,6 +11,12 @@ export async function getUserProjects(userId: string) {
       title: true,
       description: true,
       dueDate: true,
+      ownerId: true,
     },
   });
+
+  return projects.map(({ ownerId, ...project }) => ({
+    ...project,
+    isOwner: ownerId === userId,
+  }));
 }

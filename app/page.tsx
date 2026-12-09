@@ -37,7 +37,7 @@ export default function Home() {
   return (
     <div className="flex flex-col gap-8">
       <section className="rounded-3xl border border-slate-200 bg-white px-6 py-10 shadow-sm sm:px-10">
-              <p className="text-sm font-semibold uppercase tracking-wide text-slate-600">
+        <p className="text-sm font-semibold uppercase tracking-wide text-slate-600">
           Team task management
         </p>
         <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">

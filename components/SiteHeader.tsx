@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { auth } from "@/auth";
 import { logout } from "@/lib/auth-actions";
+import { NavLink } from "@/components/NavLink";
 
 const navItems = [
   { href: "/", label: "Home" },
@@ -22,15 +23,18 @@ export function SiteHeader() {
           TaskFlow
         </Link>
         <nav aria-label="Primary" className="flex flex-wrap items-center gap-4">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-sm font-medium text-slate-700 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            >
-              {item.label}
-            </Link>
-          ))}
+          <Suspense fallback={<NavItemsFallback />}>
+            {navItems.map((item) => (
+              <NavLink
+                key={item.href}
+                href={item.href}
+                className="text-sm font-medium text-slate-700 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                activeClassName="text-primary"
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </Suspense>
           <Suspense fallback={<SignInLink />}>
             <SessionActions />
           </Suspense>
@@ -38,6 +42,18 @@ export function SiteHeader() {
       </div>
     </header>
   );
+}
+
+function NavItemsFallback() {
+  return navItems.map((item) => (
+    <Link
+      key={item.href}
+      href={item.href}
+      className="text-sm font-medium text-slate-700 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    >
+      {item.label}
+    </Link>
+  ));
 }
 
 function SignInLink() {

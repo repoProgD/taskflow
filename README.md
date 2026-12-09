@@ -13,7 +13,11 @@ TaskFlow is a web-based project management application for students, study group
 
 ## Problem and solution
 
-Small teams often coordinate responsibilities, deadlines and progress across separate tools. TaskFlow puts project and task organization in one place so teams can see what needs attention and who is responsible. Features are planned in the [project specification](https://github.com/repoProgD/taskflow/blob/main/docs/specification.md).
+Small teams often coordinate responsibilities, deadlines, and progress across separate tools. TaskFlow brings that work into one shared workspace for students, study groups, small organizations, and project teams.
+
+The main flow is to create an account, sign in, create a project, and add tasks with descriptions and statuses. The dashboard summarizes project progress, helping teams see priorities and follow delivery without switching between separate tools.
+
+**Product demo:** https://taskflow-one-bice-47.vercel.app
 
 ## Team deliverables
 
@@ -48,6 +52,12 @@ The published code-review issue URL should be added to the relevant document aft
 Make sure the connection strings in your `.env` point to the `dev` branch.
 
 Do not run `prisma migrate dev`, `migrate reset` or `db push` against a shared database. Schema changes go through a pull request.
+
+## Deployment
+
+The production app is hosted on Vercel. Connect the GitHub repository to the Vercel project and use `main` as the production branch. Configure `DATABASE_URL` (pooled Neon production connection), `DIRECT_URL` (direct Neon production connection), and a unique `AUTH_SECRET` as encrypted Vercel environment variables. Never use the local `dev` database credentials in production.
+
+After schema changes are reviewed and merged, apply pending migrations to the production database with `npx prisma migrate deploy`, then deploy from `main`. Verify the deployment at `/api/health` and test registration, sign-in, project access, and task workflows.
 
 ## Data model
 
@@ -105,4 +115,4 @@ Feature branches, pull requests into `main`, and at least one review before merg
 
 - Task `dueDate` is not implemented yet (issue #36). Projects do support a due date.
 - The server logs a `pg` SSL-mode warning in production. It is harmless; the fix is to use `sslmode=verify-full` in the production `DATABASE_URL`.
-- Automated tests are not set up yet
+- Automated tests are not set up yet.

@@ -9,15 +9,22 @@ export async function GET() {
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const userId = session.user.id;
 
   try {
     // Only projects where the user is a member (the owner is also a member).
     const projects = await prisma.project.findMany({
-      where: { members: { some: { userId: session.user.id } } },
+      where: { members: { some: { userId } } },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(projects, { status: 200 });
+    return NextResponse.json(
+      projects.map((project) => ({
+        ...project,
+        isOwner: project.ownerId === userId,
+      })),
+      { status: 200 },
+    );
   } catch (error) {
     console.error("GET /api/projects failed:", error);
 

@@ -1,61 +1,21 @@
-# W02 Team: Code Review Report
+# TaskFlow Code Review Report
 
-## Rendered Site
+## Scope
 
-- **Site reviewed:** https://wdd430-portfolio-phi-one.vercel.app/
-- **Author shown on the site:** Diego Ledesma.
-- **Linked project repositories:** https://github.com/repoProgD/cse340 and
-  https://github.com/repoProgD/periodic-elements-visualizer-wdd330
-- **Code review issue:** Not yet created. This browser/GitHub access is
-  read-only, and the portfolio does not identify its source repository. Confirm
-  the assigned teammate repository before filing an issue.
+This review covers the TaskFlow project and task workflows, the server-side access model, and the documented deployment path. It reflects the code in this repository; it is not a review of a separate portfolio site.
 
 ## Findings
 
-- **Minimum requirements:** The home page displays a portfolio heading,
-  introduction, two project cards, and a navigation menu. The About page
-  displays a short biography and frontend/backend skills.
-- **Responsive behavior:** The home page was checked at a mobile-sized browser
-  setting and had no horizontal document overflow in that session. The embedded
-  browser reported a 300 CSS-pixel layout viewport despite a requested 375
-  pixel viewport, so repeat this check in a standard mobile emulator before
-  submission.
-- **Links:** Home, About, and both project links are present. The About route
-  returned HTTP 200. Both project links resolve to public GitHub repositories.
-- **`/api/hello`:** The endpoint returned HTTP 200 with
-  `{"message":"Hello from Next.js API!"}`.
-- **Lighthouse mobile scores:** Performance — 99; Accessibility — 100; Best
-  Practices — 100; SEO — 100. Measured with Lighthouse 12.8.2 against the
-  deployed home page.
-- **CSS Overview:** Chrome DevTools' CSS Overview was not available in this
-  browser session. Manual stylesheet inspection found a gray `#ccc` light-mode
-  background, `#171717` foreground text, Arial/Helvetica body fonts, and a dark
-  color-scheme override. The observed media-query rule was for dark mode; run
-  DevTools' CSS Overview to capture color, font, media-query, and unused-CSS
-  summaries.
-- **Strength:** The portfolio is simple to navigate and presents project
-  descriptions alongside direct repository links.
-- **Actionable improvement:** Replace the generic browser title “Create Next
-  App” with a descriptive title and meta description for Diego's portfolio.
+- **Medium: automated regression coverage is not configured.** The project has no test script or test framework, so project/task API behavior and authorization rules currently depend on manual verification. Add an automated test strategy after the team's open testing decision is resolved.
+- **Low: task due dates are not supported.** Projects have a due date, but the `Task` model does not. Confirm issue #36's scope and acceptance criteria before adding the field through a schema change and reviewed migration.
+- **Follow-up: verify production after each release.** The production database and authentication configuration are environment-specific. Check `/api/health`, registration, sign-in, project access, and task operations after deployment; do not use the local Neon `dev` branch for production.
 
-## Issue Draft (Do Not File Until the Repository Is Confirmed)
+## Strengths
 
-**Suggested label:** `should-fix`
+- Project and task operations are protected by authenticated API routes and membership/ownership checks.
+- Project and task data is persisted through Prisma rather than being limited to browser state.
+- Task statuses use the shared `TODO`, `IN_PROGRESS`, and `COMPLETED` enum values.
 
-**Title:** Replace the generic page title and add portfolio metadata
+## Verification Notes
 
-**Problem:** The deployed portfolio uses the browser title “Create Next App,”
-which does not identify the site or its owner.
-
-**Impact:** Visitors see a generic title in browser tabs and search previews,
-making the portfolio harder to recognize and less discoverable.
-
-**Suggested fix:** Set descriptive page metadata such as “Diego Ledesma |
-Portfolio” and a concise description of the portfolio in the app's metadata
-configuration.
-
-**Acceptance criteria**
-
-- The home page title identifies Diego Ledesma and the portfolio.
-- A meaningful meta description is present.
-- The updated title and description are visible in the rendered document head.
+Run the repository lint, format, and production build checks before merging. End-to-end verification that requires Neon or Auth.js credentials must use the team's configured environment; do not include credentials in this report.
