@@ -1,6 +1,6 @@
 // app/api/projects/[id]/route.ts
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 
 export async function GET(
@@ -17,6 +17,7 @@ export async function GET(
   const { id } = await params;
 
   try {
+    const prisma = getPrisma();
     // Only members can read the project. Non-members get the same 404 as a
     // missing project, so the API does not reveal which ids exist.
     const project = await prisma.project.findFirst({
@@ -63,10 +64,14 @@ export async function PATCH(
     );
   }
 
-  const { title, description } = (body ?? {}) as Record<string, unknown>;
+  const { title, description, dueDate } = (body ?? {}) as Record<
+    string,
+    unknown
+  >;
 
   // Only the fields present in the body are updated.
-  const data: { title?: string; description?: string } = {};
+  const data: { title?: string; description?: string; dueDate?: Date | null } =
+    {};
 
   if (title !== undefined) {
     if (typeof title !== "string" || title.trim() === "") {
@@ -86,6 +91,25 @@ export async function PATCH(
     }
     data.description = description.trim();
   }
+  if (dueDate !== undefined) {
+    if (dueDate === null) {
+      data.dueDate = null;
+    } else if (typeof dueDate === "string") {
+      const parsedDueDate = new Date(dueDate);
+      if (Number.isNaN(parsedDueDate.getTime())) {
+        return NextResponse.json(
+          { error: "dueDate must be a valid date or null" },
+          { status: 400 },
+        );
+      }
+      data.dueDate = parsedDueDate;
+    } else {
+      return NextResponse.json(
+        { error: "dueDate must be a valid date or null" },
+        { status: 400 },
+      );
+    }
+  }
 
   if (Object.keys(data).length === 0) {
     return NextResponse.json(
@@ -95,6 +119,7 @@ export async function PATCH(
   }
 
   try {
+    const prisma = getPrisma();
     // Non-members get the same 404 as a missing project.
     const membership = await prisma.projectMember.findUnique({
       where: {
@@ -143,6 +168,7 @@ export async function DELETE(
   const { id } = await params;
 
   try {
+    const prisma = getPrisma();
     // Non-members get the same 404 as a missing project.
     const membership = await prisma.projectMember.findUnique({
       where: {

@@ -1,9 +1,10 @@
 // app/api/health/route.ts
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 
 export async function GET() {
   try {
+    const prisma = getPrisma();
     // Simplest possible query: proves the app can reach the database.
     await prisma.$queryRaw`SELECT 1`;
 
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    const prisma = getPrisma();
     // 4. The owner must exist (Project.ownerId is a foreign key).
     const owner = await prisma.user.findUnique({
       where: { id: ownerId },

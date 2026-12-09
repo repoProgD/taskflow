@@ -1,6 +1,6 @@
 // app/api/tasks/[id]/route.ts
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { TaskStatus } from "@/generated/prisma/client";
 
@@ -91,6 +91,7 @@ export async function PATCH(
   }
 
   try {
+    const prisma = getPrisma();
     // The task must exist and the user must be a member of its project
     // (404 in both cases, so the task's existence is not revealed).
     const task = await prisma.task.findUnique({
@@ -165,6 +166,7 @@ export async function DELETE(
   const { id: taskId } = await params;
 
   try {
+    const prisma = getPrisma();
     // The task must exist and the user must be a member of its project
     // (404 in both cases, so the task's existence is not revealed).
     const task = await prisma.task.findUnique({

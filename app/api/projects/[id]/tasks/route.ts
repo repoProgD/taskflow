@@ -1,6 +1,6 @@
 // app/api/projects/[id]/tasks/route.ts
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { TaskStatus } from "@/generated/prisma/client";
 
@@ -19,6 +19,7 @@ export async function GET(
   const { id: projectId } = await params;
 
   try {
+    const prisma = getPrisma();
     // The user must be a member of the project (404 hides its existence).
     const membership = await prisma.projectMember.findUnique({
       where: {
@@ -107,6 +108,7 @@ export async function POST(
   }
 
   try {
+    const prisma = getPrisma();
     // The user must be a member of the project (404 hides its existence).
     const membership = await prisma.projectMember.findUnique({
       where: {

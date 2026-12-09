@@ -1,5 +1,5 @@
 // lib/dashboard.ts
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 
 export type ProjectSummary = {
   id: string;
@@ -24,6 +24,8 @@ export type DashboardData = {
 };
 
 export async function getDashboardData(userId: string): Promise<DashboardData> {
+  const prisma = getPrisma();
+
   // Only projects where the user is a member (the owner is also a member).
   const projects = await prisma.project.findMany({
     where: { members: { some: { userId } } },

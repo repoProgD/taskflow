@@ -6,13 +6,14 @@ import type { Project, Task, TaskStatus } from "@/lib/taskflow";
 export type WorkspaceProject = Pick<
   Project,
   "id" | "title" | "description" | "dueDate"
->;
+> & { isOwner: boolean };
 
 export interface ProjectDraft {
   id?: string;
   title: string;
   description: string;
   dueDate: Date | null;
+  isOwner?: boolean;
 }
 
 export interface TaskDraft {
@@ -27,6 +28,8 @@ interface WorkspaceContextValue {
   tasks: Task[];
   addProject: (draft: ProjectDraft) => WorkspaceProject;
   loadProjects: (projects: WorkspaceProject[]) => void;
+  updateProject: (project: WorkspaceProject) => void;
+  removeProject: (projectId: string) => void;
   addTask: (draft: TaskDraft) => void;
   updateTask: (
     taskId: string,
@@ -48,13 +51,29 @@ export function TaskFlowProvider({
 
   function addProject(draft: ProjectDraft) {
     // Keep the id from the database when there is one.
-    const project = { ...draft, id: draft.id ?? crypto.randomUUID() };
+    const project = {
+      ...draft,
+      id: draft.id ?? crypto.randomUUID(),
+      isOwner: draft.isOwner ?? true,
+    };
     setProjects((current) => [...current, project]);
     return project;
   }
 
   function loadProjects(next: WorkspaceProject[]) {
     setProjects(next);
+  }
+
+  function updateProject(project: WorkspaceProject) {
+    setProjects((current) =>
+      current.map((item) => (item.id === project.id ? project : item)),
+    );
+  }
+
+  function removeProject(projectId: string) {
+    setProjects((current) =>
+      current.filter((project) => project.id !== projectId),
+    );
   }
 
   function addTask(draft: TaskDraft) {
@@ -77,7 +96,16 @@ export function TaskFlowProvider({
 
   return (
     <WorkspaceContext.Provider
-      value={{ projects, tasks, addProject, loadProjects, addTask, updateTask }}
+      value={{
+        projects,
+        tasks,
+        addProject,
+        loadProjects,
+        updateProject,
+        removeProject,
+        addTask,
+        updateTask,
+      }}
     >
       {children}
     </WorkspaceContext.Provider>

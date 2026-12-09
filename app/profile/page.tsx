@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { EmptyState } from "@/components/EmptyState";
 import { PageSection } from "@/components/PageSection";
 
@@ -46,6 +46,7 @@ async function ProfileContent() {
   } | null = null;
   let failed = false;
   try {
+    const prisma = getPrisma();
     // Never select passwordHash.
     user = await prisma.user.findUnique({
       where: { id: session.user.id },

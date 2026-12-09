@@ -5,7 +5,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { signIn, signOut } from "@/auth";
 
 const RegisterSchema = z.object({
@@ -43,6 +43,7 @@ export async function register(
   const { name, email, password } = parsed.data;
 
   try {
+    const prisma = getPrisma();
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return { errors: { email: ["This email is already registered."] } };

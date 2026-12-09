@@ -40,14 +40,15 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
   const [tasks, setTasks] = useState<TaskResponse[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [reloadKey, setReloadKey] = useState(0);
-
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<TaskStatus>("TODO");
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [titleError, setTitleError] = useState("");
   const [notice, setNotice] = useState("");
+  const [noticeIsError, setNoticeIsError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
 
   // Load the project and its tasks from the API on mount (and on retry).
   useEffect(() => {
@@ -106,6 +107,8 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
     setStatus("TODO");
     setEditingTaskId(null);
     setTitleError("");
+    setNotice("");
+    setNoticeIsError(false);
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -118,7 +121,6 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
       return;
     }
 
-    // Editing is still local (step 3 will send it to the API).
     if (editingTaskId) {
       setSubmitting(true);
       setNotice("");
@@ -143,8 +145,8 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
         setTasks((current) =>
           current.map((task) => (task.id === updated.id ? updated : task)),
         );
-        setNotice("Task updated.");
         resetForm();
+        setNotice("Task updated.");
       } catch {
         setTitleError("Could not reach the server. Try again.");
       } finally {
@@ -174,8 +176,8 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
 
       const created: TaskResponse = await response.json();
       setTasks((current) => [...current, created]);
-      setNotice("Task created.");
       resetForm();
+      setNotice("Task created.");
     } catch {
       setTitleError("Could not reach the server. Try again.");
     } finally {
@@ -196,6 +198,8 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
     if (!isTaskStatus(nextStatus) || nextStatus === task.status) return;
 
     const previous = task.status;
+    setNotice("");
+    setNoticeIsError(false);
     // Optimistic update: show the change right away.
     setTasks((current) =>
       current.map((item) =>
@@ -217,7 +221,30 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
           item.id === task.id ? { ...item, status: previous } : item,
         ),
       );
+      setNoticeIsError(true);
       setNotice("Could not update the task status.");
+    }
+  }
+
+  async function deleteTask(task: TaskResponse) {
+    if (!window.confirm(`Delete task "${task.title}"?`)) return;
+
+    setDeletingTaskId(task.id);
+    setNotice("");
+    setNoticeIsError(false);
+    try {
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      setTasks((current) => current.filter((item) => item.id !== task.id));
+      if (editingTaskId === task.id) resetForm();
+      setNotice("Task deleted.");
+    } catch {
+      setNoticeIsError(true);
+      setNotice("Could not delete the task. Try again.");
+    } finally {
+      setDeletingTaskId(null);
     }
   }
 
@@ -357,6 +384,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
                           <select
                             id={`status-${task.id}`}
                             value={task.status}
+                            disabled={deletingTaskId === task.id}
                             onChange={(event) =>
                               changeTaskStatus(task, event.currentTarget.value)
                             }
@@ -369,15 +397,28 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
                             ))}
                           </select>
                         </div>
-
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          className="min-h-9 px-3 py-1 text-xs"
-                          onClick={() => beginEdit(task)}
-                        >
-                          Edit task
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="min-h-9 px-3 py-1 text-xs"
+                            disabled={submitting || deletingTaskId !== null}
+                            onClick={() => beginEdit(task)}
+                          >
+                            Edit task
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="min-h-9 px-3 py-1 text-xs text-red-700"
+                            disabled={submitting || deletingTaskId !== null}
+                            onClick={() => deleteTask(task)}
+                          >
+                            {deletingTaskId === task.id
+                              ? "Deleting…"
+                              : "Delete task"}
+                          </Button>
+                        </div>
                       </li>
                     ))}
                   </ul>
@@ -413,6 +454,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
             }}
             error={titleError}
             required
+            disabled={submitting}
           />
 
           <div className="space-y-2">
@@ -428,6 +470,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
               rows={3}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
+              disabled={submitting}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
             />
           </div>
@@ -443,6 +486,7 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
               id="task-status"
               name="status"
               value={status}
+              disabled={submitting}
               onChange={(event) => {
                 if (isTaskStatus(event.currentTarget.value)) {
                   setStatus(event.currentTarget.value);
@@ -457,8 +501,12 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
               ))}
             </select>
           </div>
-
-          <p aria-live="polite" className="min-h-5 text-sm text-emerald-800">
+          <p
+            aria-live="polite"
+            className={`min-h-5 text-sm ${
+              noticeIsError ? "text-red-700" : "text-emerald-800"
+            }`}
+          >
             {notice}
           </p>
 
@@ -471,7 +519,12 @@ export function TaskBoard({ projectId }: TaskBoardProps) {
                   : "Create task"}
             </Button>
             {editingTaskId ? (
-              <Button type="button" variant="secondary" onClick={resetForm}>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={submitting}
+                onClick={resetForm}
+              >
                 Cancel
               </Button>
             ) : null}

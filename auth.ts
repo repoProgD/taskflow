@@ -4,7 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { authConfig } from "./auth.config";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 
 const credentialsSchema = z.object({
   email: z.email(),
@@ -20,6 +20,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
 
         const { email, password } = parsed.data;
+        const prisma = getPrisma();
 
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user) return null;
